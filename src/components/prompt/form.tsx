@@ -1,16 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { CheckIcon, ChevronRightIcon, MicIcon, XIcon } from 'lucide-react';
 
-import { AudioVisualizer } from '@/components/prompt/audio-visualizer';
+import { PromptAudioVisualizer } from '@/components/prompt/audio-visualizer';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { transcribeAudio } from '@/lib/api/transcribe';
 import { useVoiceRecorder } from '@/lib/hooks/use-voice-recorder';
+import { PromptContext } from '@/lib/providers/prompt';
 import {
   PROMPT_FORM_DEFAULT_VALUES,
   PROMPT_FORM_SCHEMA,
@@ -19,6 +20,7 @@ import {
 import { cn, hasNewLine } from '@/lib/utils';
 
 export function PromptForm() {
+  const { setIsSubmitting, setHasPrompt } = React.useContext(PromptContext);
   const form = useForm<PromptFormValues>({
     resolver: zodResolver(PROMPT_FORM_SCHEMA),
     defaultValues: PROMPT_FORM_DEFAULT_VALUES,
@@ -40,11 +42,21 @@ export function PromptForm() {
   const inputHasNewLine = hasNewLine(prompt);
   const isFormSubmitting = form.formState.isSubmitting;
   const isDisabled = isFormSubmitting || isTranscribing;
+  const isRecordingLayout = isRecording || isProcessing;
 
   const onSubmit = async (values: PromptFormValues) => {
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-    form.reset();
-    console.log('Prompt submitted:', values);
+    setIsSubmitting(true);
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      form.reset();
+      setHasPrompt(true);
+      console.log('Prompt submitted:', values);
+    } catch (error) {
+      console.error('Submission failed:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -54,7 +66,7 @@ export function PromptForm() {
     }
   };
 
-  const handleMicClick = async () => {
+  const handleStartRecording = async () => {
     if (isRecording) {
       return;
     }
@@ -91,88 +103,88 @@ export function PromptForm() {
         className={cn(
           'border-primary bg-background rounded-lg border-2',
           'grid grid-cols-[auto_1fr_auto]',
-          !isRecording && inputHasNewLine
+          !isRecordingLayout && inputHasNewLine
             ? 'grid-rows-[auto_auto] items-end gap-1.5'
             : 'items-center',
         )}
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        {isRecording || isProcessing ? (
-          <>
-            <Button
-              className="col-span-1"
-              disabled={isProcessing}
-              size="icon"
-              type="button"
-              variant="ghost"
-              onClick={handleCancelRecording}
-            >
-              <XIcon className="size-6" />
-            </Button>
-
-            <div className="flex items-center px-3">
-              <AudioVisualizer analyserNode={analyserNode} />
-            </div>
-
-            <Button
-              className="col-span-1"
-              disabled={isProcessing}
-              isLoading={isProcessing}
-              size="icon"
-              type="button"
-              onClick={handleAcceptRecording}
-            >
-              <CheckIcon className="size-6" />
-            </Button>
-          </>
+        {isRecordingLayout ? (
+          <Button
+            className="col-span-1"
+            disabled={isProcessing}
+            size="icon"
+            type="button"
+            variant="ghost"
+            onClick={handleCancelRecording}
+          >
+            <XIcon className="size-6" />
+          </Button>
         ) : (
-          <>
-            <Button
-              className="col-span-1"
-              disabled={isDisabled}
-              size="icon"
-              type="button"
-              variant="ghost"
-              onClick={handleMicClick}
-            >
-              <MicIcon className="size-6" />
-            </Button>
+          <Button
+            className="col-span-1"
+            disabled={isDisabled}
+            size="icon"
+            type="button"
+            variant="ghost"
+            onClick={handleStartRecording}
+          >
+            <MicIcon className="size-6" />
+          </Button>
+        )}
 
-            <FormField
-              control={form.control}
-              name="prompt"
-              render={({ field }) => (
-                <FormItem
-                  className={cn(
-                    'max-h-40',
-                    inputHasNewLine && 'custom-scrollbar order-first col-span-3 overflow-auto',
-                  )}
-                >
-                  <FormControl>
-                    <Textarea
-                      className="resize-none border-none focus-visible:ring-0"
-                      disabled={isDisabled}
-                      placeholder="Ask whatever you want"
-                      onKeyDown={handleTextareaKeyDown}
-                      {...field}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+        {isRecordingLayout ? (
+          <div className="flex items-center px-3">
+            <PromptAudioVisualizer analyserNode={analyserNode} />
+          </div>
+        ) : (
+          <FormField
+            control={form.control}
+            name="prompt"
+            render={({ field }) => (
+              <FormItem
+                className={cn(
+                  'max-h-40',
+                  inputHasNewLine && 'custom-scrollbar order-first col-span-3 overflow-auto',
+                )}
+              >
+                <FormControl>
+                  <Textarea
+                    className="resize-none border-none focus-visible:ring-0"
+                    disabled={isDisabled}
+                    placeholder="Ask whatever you want"
+                    onKeyDown={handleTextareaKeyDown}
+                    {...field}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        )}
 
-            {inputHasNewLine && <div />}
+        {inputHasNewLine && <div />}
 
-            <Button
-              className="col-span-1"
-              disabled={!form.formState.isValid || isDisabled}
-              isLoading={isFormSubmitting || isTranscribing}
-              size="icon"
-              type="submit"
-            >
-              <ChevronRightIcon className="size-8" />
-            </Button>
-          </>
+        {isRecordingLayout ? (
+          <Button
+            className="col-span-1"
+            disabled={isProcessing}
+            isLoading={isProcessing}
+            size="icon"
+            type="button"
+            onClick={handleAcceptRecording}
+          >
+            <CheckIcon className="size-6" />
+          </Button>
+        ) : (
+          <Button
+            className="col-span-1"
+            disabled={!form.formState.isValid || isDisabled}
+            isLoading={isFormSubmitting || isTranscribing}
+            size="icon"
+            type="submit"
+          >
+            <ChevronRightIcon className="size-8" />
+          </Button>
         )}
       </form>
     </Form>

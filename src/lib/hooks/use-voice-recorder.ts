@@ -78,6 +78,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
 
       if (!mediaRecorder || status !== 'recording') {
         resolve(null);
+
         return;
       }
 

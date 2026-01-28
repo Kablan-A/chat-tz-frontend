@@ -10,19 +10,26 @@ interface AudioVisualizerProps {
 const BAR_COUNT = 32;
 const BAR_GAP = 2;
 const MIN_BAR_HEIGHT = 4;
+const MAX_BYTE_VALUE = 255;
 
-export function AudioVisualizer({ analyserNode, className }: AudioVisualizerProps) {
+export function PromptAudioVisualizer({ analyserNode, className }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!analyserNode) return;
+    if (!analyserNode) {
+      return;
+    }
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) {
+      return;
+    }
 
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      return;
+    }
 
     const draw = () => {
       const bufferLength = analyserNode.frequencyBinCount;
@@ -41,7 +48,7 @@ export function AudioVisualizer({ analyserNode, className }: AudioVisualizerProp
 
       for (let i = 0; i < BAR_COUNT; i += 1) {
         const value = dataArray[i * step];
-        const normalizedValue = value / 255;
+        const normalizedValue = value / MAX_BYTE_VALUE;
         const barHeight = Math.max(
           normalizedValue * (height - MIN_BAR_HEIGHT) + MIN_BAR_HEIGHT,
           MIN_BAR_HEIGHT,

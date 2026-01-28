@@ -2,11 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import App from '@/App';
+import { PromptProvider } from '@/lib/providers/prompt';
 
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <PromptProvider>
+      <App />
+    </PromptProvider>
   </StrictMode>,
 );
