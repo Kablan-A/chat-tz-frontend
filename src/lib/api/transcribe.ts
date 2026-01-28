@@ -1,26 +1,34 @@
+import { extractErrorMessage } from '@/lib/api/errors';
+import API from '@/lib/api/index';
+
 export interface TranscribeResponse {
   text: string;
+  language: string;
 }
 
-export interface TranscribeError {
-  message: string;
-  code?: string;
-}
-
-export async function transcribeAudio(audioBlob: Blob): Promise<TranscribeResponse> {
+export const transcribeAudio = async (audioBlob: Blob): Promise<TranscribeResponse> => {
   const formData = new FormData();
   formData.append('audio', audioBlob, 'recording.webm');
 
-  const response = await fetch('/transcribe', {
-    method: 'POST',
-    body: formData,
-  });
+  try {
+    const response = await API.post<{
+      success: boolean;
+      data: TranscribeResponse;
+      error?: string;
+      errors?: Array<{ msg: string }>;
+    }>('/transcribe', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
 
-  if (!response.ok) {
-    const errorData = (await response.json().catch(() => ({}))) as TranscribeError;
-    throw new Error(errorData.message || `Transcription failed: ${response.status}`);
+    if (!response.data.success) {
+      throw new Error(response.data.error || 'Transcription failed');
+    }
+
+    return response.data.data;
+  } catch (error) {
+    const message = extractErrorMessage(error, 'Transcription failed. Please try again.');
+    throw new Error(message);
   }
-
-  const data = (await response.json()) as TranscribeResponse;
-  return data;
-}
+};

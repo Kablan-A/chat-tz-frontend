@@ -8,15 +8,16 @@ import { cn } from '@/lib/utils';
 
 export function Intro() {
   const { hasPrompt, isSubmitting } = React.useContext(PromptContext);
-  const isBasicIntro = !(hasPrompt || isSubmitting);
+  const isBaseLayout = !(hasPrompt || isSubmitting);
+  const isChatLayout = hasPrompt && !isSubmitting;
 
   return (
-    <div className={cn('**:first-letter:capitalize', isSubmitting && 'flex items-center gap-3')}>
+    <div className={cn('**:first-letter:capitalize', !isBaseLayout && 'flex items-center gap-3')}>
       <div className="bg-primary w-fit rounded-lg p-3">
         <MessageCircleIcon className="fill-foreground stroke-foreground size-5 stroke-1" />
       </div>
 
-      {isBasicIntro && (
+      {isBaseLayout && (
         <div className="mt-10">
           <p className="mb-6 text-3xl font-semibold">hi there!</p>
           <p className="mb-4 text-4xl font-semibold">what would you like to know?</p>
@@ -25,6 +26,8 @@ export function Intro() {
           </h1>
         </div>
       )}
+
+      {isChatLayout && <h1 className="text-4xl font-semibold">ask anything!</h1>}
 
       {isSubmitting && <PromptLoader />}
     </div>

@@ -1,30 +1,44 @@
 import * as React from 'react';
 
+export interface ChatMessage {
+  type: 'user' | 'assistant';
+  content: string;
+  model?: string;
+}
+
 interface PromptContextValue {
   hasPrompt: boolean;
   isSubmitting: boolean;
-  setHasPrompt: (hasPrompt: boolean) => void;
+  messages: ChatMessage[];
   setIsSubmitting: (submitting: boolean) => void;
+  addMessage: (message: ChatMessage) => void;
+  clearMessages: () => void;
 }
 
-export const PromptContext = React.createContext<PromptContextValue>({
-  hasPrompt: false,
-  isSubmitting: false,
-  setHasPrompt: () => {},
-  setIsSubmitting: () => {},
-});
+export const PromptContext = React.createContext<PromptContextValue>({} as PromptContextValue);
 
 export function PromptProvider({ children }: { children: React.ReactNode }) {
-  const [hasPrompt, setHasPrompt] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
+
+  const addMessage = React.useCallback((message: ChatMessage) => {
+    setMessages((prev) => [...prev, message]);
+  }, []);
+
+  const clearMessages = React.useCallback(() => {
+    setMessages([]);
+  }, []);
+
   const values = React.useMemo(
     () => ({
-      hasPrompt,
-      setHasPrompt,
+      hasPrompt: messages.length > 0,
       isSubmitting,
       setIsSubmitting,
+      messages,
+      addMessage,
+      clearMessages,
     }),
-    [hasPrompt, isSubmitting],
+    [isSubmitting, messages, addMessage, clearMessages],
   );
 
   return <PromptContext.Provider value={values}>{children}</PromptContext.Provider>;

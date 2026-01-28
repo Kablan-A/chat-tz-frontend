@@ -4,11 +4,13 @@ import React, { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { CheckIcon, ChevronRightIcon, MicIcon, XIcon } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { PromptAudioVisualizer } from '@/components/prompt/audio-visualizer';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
+import { sendPrompt } from '@/lib/api/prompt';
 import { transcribeAudio } from '@/lib/api/transcribe';
 import { useVoiceRecorder } from '@/lib/hooks/use-voice-recorder';
 import { PromptContext } from '@/lib/providers/prompt';
@@ -20,7 +22,7 @@ import {
 import { cn, hasNewLine } from '@/lib/utils';
 
 export function PromptForm() {
-  const { setIsSubmitting, setHasPrompt } = React.useContext(PromptContext);
+  const { setIsSubmitting, addMessage } = React.useContext(PromptContext);
   const form = useForm<PromptFormValues>({
     resolver: zodResolver(PROMPT_FORM_SCHEMA),
     defaultValues: PROMPT_FORM_DEFAULT_VALUES,
@@ -48,12 +50,20 @@ export function PromptForm() {
     setIsSubmitting(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 5000));
+      const response = await sendPrompt(values.prompt);
+      addMessage({
+        type: 'user',
+        content: values.prompt,
+      });
+      addMessage({
+        type: 'assistant',
+        content: response.response,
+        model: response.model,
+      });
       form.reset();
-      setHasPrompt(true);
-      console.log('Prompt submitted:', values);
-    } catch (error) {
-      console.error('Submission failed:', error);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to process prompt';
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -70,6 +80,7 @@ export function PromptForm() {
     if (isRecording) {
       return;
     }
+
     await startRecording();
   };
 
@@ -84,14 +95,16 @@ export function PromptForm() {
       const audioBlob = await stopAndGetRecording();
 
       if (!audioBlob) {
-        console.error('No audio recorded');
+        toast.error('No audio recorded');
+
         return;
       }
 
       const { text } = await transcribeAudio(audioBlob);
       form.setValue('prompt', text, { shouldValidate: true });
-    } catch (error) {
-      console.error('Transcription failed:', error);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Transcription failed';
+      toast.error(errorMessage);
     } finally {
       setIsTranscribing(false);
     }
