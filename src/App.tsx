@@ -4,12 +4,14 @@ import { PromptForm } from '@/components/prompt/form';
 
 export default function App() {
   return (
-    <main className="mx-auto h-full min-h-screen max-w-5xl space-y-5 px-5 py-10">
-      <Intro />
+    <main className="mx-auto flex h-full min-h-screen max-w-5xl flex-col gap-5 px-5 py-10">
+      <div className="flex-1 space-y-5">
+        <Intro />
 
-      <Chat />
+        <Chat />
+      </div>
 
-      <div className="fixed bottom-10 z-50 w-full max-w-lg">
+      <div className="sticky bottom-10 w-full max-w-lg">
         <PromptForm />
       </div>
     </main>

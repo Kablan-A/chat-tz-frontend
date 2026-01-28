@@ -39,9 +39,9 @@ export function PromptForm() {
     cancelRecording,
   } = useVoiceRecorder();
 
+  const hasInput = prompt.trim().length > 0 || hasNewLine(prompt);
   const isRecording = recorderStatus === 'recording';
   const isProcessing = recorderStatus === 'processing';
-  const inputHasNewLine = hasNewLine(prompt);
   const isFormSubmitting = form.formState.isSubmitting;
   const isDisabled = isFormSubmitting || isTranscribing;
   const isRecordingLayout = isRecording || isProcessing;
@@ -84,10 +84,6 @@ export function PromptForm() {
     await startRecording();
   };
 
-  const handleCancelRecording = () => {
-    cancelRecording();
-  };
-
   const handleAcceptRecording = async () => {
     setIsTranscribing(true);
 
@@ -116,7 +112,7 @@ export function PromptForm() {
         className={cn(
           'border-primary bg-background rounded-lg border-2',
           'grid grid-cols-[auto_1fr_auto]',
-          !isRecordingLayout && inputHasNewLine
+          !isRecordingLayout && hasInput
             ? 'grid-rows-[auto_auto] items-end gap-1.5'
             : 'items-center',
         )}
@@ -129,7 +125,7 @@ export function PromptForm() {
             size="icon"
             type="button"
             variant="ghost"
-            onClick={handleCancelRecording}
+            onClick={cancelRecording}
           >
             <XIcon className="size-6" />
           </Button>
@@ -158,7 +154,7 @@ export function PromptForm() {
               <FormItem
                 className={cn(
                   'max-h-40',
-                  inputHasNewLine && 'custom-scrollbar order-first col-span-3 overflow-auto',
+                  hasInput && 'custom-scrollbar order-first col-span-3 overflow-auto',
                 )}
               >
                 <FormControl>
@@ -175,7 +171,7 @@ export function PromptForm() {
           />
         )}
 
-        {inputHasNewLine && <div />}
+        {hasInput && <div />}
 
         {isRecordingLayout ? (
           <Button
